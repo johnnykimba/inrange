@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InRange — Attendance</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;}
+  body{font-family:'DM Sans',sans-serif;background:#080f1e;color:#fff;min-height:100vh;margin:0;font-size:14px;}
+  .mono{font-family:'JetBrains Mono',monospace;}
+  .wrap{max-width:900px;margin:0 auto;padding:20px;}
+  .center{max-width:420px;margin:60px auto;}
+  h1,h2,h3{margin:0 0 10px;}
+  .logo{font-weight:800;font-size:1.2rem;}
+  .logo span{color:#06b6d4;}
+  .card{background:linear-gradient(135deg,#0f2044,#1a3a6e);border:1px solid rgba(6,182,212,.2);border-radius:14px;padding:22px;margin-bottom:16px;}
+  .role-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:460px;margin:70px auto;}
+  .role-btn{padding:26px 10px;border-radius:16px;background:linear-gradient(135deg,#0f2044,#1a3a6e);border:1px solid rgba(6,182,212,.3);cursor:pointer;text-align:center;font-weight:800;color:#fff;font-size:1rem;}
+  label{display:block;font-size:.75rem;color:rgba(255,255,255,.55);margin:10px 0 4px;font-weight:700;text-transform:uppercase;}
+  input,select{width:100%;padding:10px 12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:8px;color:#fff;font-size:.9rem;font-family:inherit;}
+  .btn{padding:11px 18px;border:none;border-radius:9px;font-weight:800;cursor:pointer;font-family:inherit;font-size:.9rem;}
+  .btn-blue{background:linear-gradient(135deg,#1a56db,#06b6d4);color:#fff;width:100%;margin-top:14px;}
+  .btn-amber{background:linear-gradient(135deg,#f59e0b,#d97706);color:#000;}
+  .btn-green{background:linear-gradient(135deg,#10b981,#059669);color:#fff;}
+  .btn-ghost{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);color:rgba(255,255,255,.7);padding:8px 14px;font-size:.8rem;}
+  .err{color:#ef4444;font-size:.82rem;margin-top:8px;}
+  .msg{color:#10b981;font-size:.82rem;margin-top:8px;}
+  .hidden{display:none !important;}
+  .top-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;}
+  .status-badge{display:inline-block;padding:6px 16px;border-radius:20px;font-weight:800;font-size:1rem;}
+  .status-in{background:rgba(16,185,129,.2);color:#10b981;border:1px solid #10b981;}
+  .status-out{background:rgba(239,68,68,.15);color:#ef4444;border:1px solid #ef4444;}
+  .zone-banner{padding:16px;border-radius:10px;text-align:center;font-weight:700;margin:14px 0;}
+  .zone-in{background:rgba(16,185,129,.15);border:1px solid #10b981;color:#10b981;}
+  .zone-out{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.15);color:rgba(255,255,255,.6);}
+  table{width:100%;border-collapse:collapse;font-size:.82rem;}
+  th,td{border:1px solid rgba(255,255,255,.1);padding:6px;text-align:left;}
+  th{background:rgba(255,255,255,.05);font-size:.7rem;text-transform:uppercase;color:rgba(255,255,255,.55);}
+  .note{font-size:.75rem;color:rgba(255,255,255,.45);}
+  .tabbar{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
+  .tab{padding:8px 16px;border-radius:9px;background:rgba(255,255,255,.06);color:rgba(255,255,255,.6);font-size:.82rem;font-weight:700;cursor:pointer;border:1px solid rgba(255,255,255,.1);}
+  .tab.active{background:linear-gradient(135deg,#1a56db,#06b6d4);color:#fff;border-color:transparent;}
+  .code-box{background:rgba(6,182,212,.12);border:1px solid #06b6d4;border-radius:10px;padding:16px;text-align:center;margin-top:14px;}
+  .code-box .big{font-size:1.6rem;font-weight:800;color:#06b6d4;letter-spacing:.05em;}
+</style>
+</head>
+<body>
+
+<!-- ═══ ROLE SELECT ═══ -->
+<div id="roleScreen" class="wrap">
+  <div style="text-align:center;margin-top:40px;"><span class="logo">In<span>Range</span></span></div>
+  <div class="role-grid">
+    <div class="role-btn" onclick="show('employeeLogin')">🕐<br>Employee</div>
+    <div class="role-btn" onclick="show('adminLogin')">🛠️<br>Company Admin</div>
+    <div class="role-btn" style="grid-column:1/3;" onclick="show('registerCompany')">🏢<br>Register a New Company</div>
+  </div>
+</div>
+
+<!-- ═══ REGISTER COMPANY ═══ -->
+<div id="registerCompany" class="card center hidden">
+  <h3>Register your company</h3>
+  <label>Company Name</label><input id="r_name">
+  <label>Choose an Admin Key (password)</label><input id="r_key" type="password" class="mono">
+  <button class="btn btn-blue" onclick="createCompany()">Create Company</button>
+  <div id="r_err" class="err"></div>
+  <div id="r_result" class="code-box hidden">
+    <div class="note">Your Company Code (employees &amp; you will need this):</div>
+    <div class="big mono" id="r_code"></div>
+  </div>
+  <button class="btn btn-ghost" style="margin-top:10px;" onclick="show('roleScreen')">Back</button>
+</div>
+
+<!-- ═══ ADMIN LOGIN ═══ -->
+<div id="adminLogin" class="card center hidden">
+  <h3>Company Admin</h3>
+  <label>Company Code</label><input id="a_code" class="mono">
+  <label>Admin Key</label><input id="a_key" type="password" class="mono">
+  <button class="btn btn-blue" onclick="adminLogin()">Log In</button>
+  <div id="a_err" class="err"></div>
+  <button class="btn btn-ghost" style="margin-top:10px;" onclick="show('roleScreen')">Back</button>
+</div>
+
+<div id="adminConsole" class="wrap hidden">
+  <div class="top-row">
+    <span class="logo">In<span>Range</span> · <span id="a_companyLabel"></span></span>
+    <button class="btn btn-ghost" onclick="location.reload()">Logout</button>
+  </div>
+  <div class="tabbar">
+    <div class="tab active" onclick="showAdminTab('sites')">Sites</div>
+    <div class="tab" onclick="showAdminTab('employees')">Employees</div>
+    <div class="tab" onclick="showAdminTab('report')">Report</div>
+  </div>
+
+  <div id="adminTab_sites" class="card">
+    <p class="note">Set your site's exact location. Tip: stand at the site and tap "Use my current location."</p>
+    <div id="sitesList"></div>
+  </div>
+
+  <div id="adminTab_employees" class="card hidden">
+    <button class="btn btn-amber" onclick="addEmployee()">+ Add Employee</button>
+    <div style="overflow-x:auto;margin-top:12px;"><table id="employeesTable"></table></div>
+  </div>
+
+  <div id="adminTab_report" class="card hidden">
+    <div class="tabbar">
+      <div class="tab active" onclick="loadReport('daily')">Daily</div>
+      <div class="tab" onclick="loadReport('weekly')">Weekly</div>
+      <div class="tab" onclick="loadReport('monthly')">Monthly</div>
+    </div>
+    <div style="overflow-x:auto;"><table id="reportTable"></table></div>
+  </div>
+
+  <button class="btn btn-blue" onclick="adminSave()">Save Changes</button>
+  <div id="a_msg" class="msg"></div>
+</div>
+
+<!-- ═══ EMPLOYEE LOGIN ═══ -->
+<div id="employeeLogin" class="card center hidden">
+  <h3>Employee Clock-In</h3>
+  <label>Company Code</label><input id="e_company" class="mono">
+  <label>Your Employee Code</label><input id="e_code" class="mono">
+  <button class="btn btn-blue" onclick="employeeLogin()">Continue</button>
+  <div id="e_err" class="err"></div>
+  <button class="btn btn-ghost" style="margin-top:10px;" onclick="show('roleScreen')">Back</button>
+</div>
+
+<div id="employeeConsole" class="wrap hidden">
+  <div class="card">
+    <div class="top-row">
+      <b id="e_name" style="font-size:1.2rem;"></b>
+      <button class="btn btn-ghost" onclick="location.reload()">Logout</button>
+    </div>
+    <div>Current status: <span id="e_statusBadge" class="status-badge"></span></div>
+    <div id="e_zoneBanner" class="zone-banner">Checking your location…</div>
+    <button class="btn btn-green hidden" id="e_actionBtn" onclick="employeeConfirmAction()"></button>
+    <div id="e_offlineNote" class="note hidden">📴 Offline — this will sync automatically once you're back online.</div>
+    <div id="e_msg" class="msg"></div>
+  </div>
+  <div class="card">
+    <div class="tabbar">
+      <div class="tab active" onclick="loadEmployeeHistory('daily')">Today</div>
+      <div class="tab" onclick="loadEmployeeHistory('weekly')">This Week</div>
+      <div class="tab" onclick="loadEmployeeHistory('monthly')">This Month</div>
+    </div>
+    <div style="overflow-x:auto;"><table id="e_historyTable"></table></div>
+  </div>
+</div>
+
+<script>
+const WORKER_URL = 'https://inrange-worker.kasongokimba.workers.dev'; // update after creating the Worker
+let session = {};
+let watchId = null;
+let currentlyInZone = false;
+
+function show(id){
+  ['roleScreen','registerCompany','adminLogin','adminConsole','employeeLogin','employeeConsole'].forEach(i=>{
+    document.getElementById(i).classList.toggle('hidden', i!==id);
+  });
+}
+async function callWorker(action, data){
+  try{
+    const res = await fetch(WORKER_URL, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({action, ...data})});
+    return await res.json();
+  }catch(err){
+    return {error:'offline', offline:true};
+  }
+}
+function genCode(prefix,len){
+  const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s=prefix;
+  for(let i=0;i<len;i++) s+=c[Math.floor(Math.random()*c.length)];
+  return s;
+}
+function haversineMeters(lat1,lng1,lat2,lng2){
+  const R=6371000, toRad=d=>d*Math.PI/180;
+  const dLat=toRad(lat2-lat1), dLng=toRad(lng2-lng1);
+  const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLng/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+/* ══════════════ REGISTER COMPANY ══════════════ */
+async function createCompany(){
+  const companyName = document.getElementById('r_name').value.trim();
+  const adminKey = document.getElementById('r_key').value;
+  const r = await callWorker('att-create-company', {companyName, adminKey});
+  if(r.error){ document.getElementById('r_err').textContent = r.error; return; }
+  document.getElementById('r_result').classList.remove('hidden');
+  document.getElementById('r_code').textContent = r.companyCode;
+}
+
+/* ══════════════ ADMIN ══════════════ */
+let company = null;
+async function adminLogin(){
+  const companyCode = document.getElementById('a_code').value.trim();
+  const adminKey = document.getElementById('a_key').value;
+  const r = await callWorker('att-admin-login', {companyCode, adminKey});
+  if(r.error){ document.getElementById('a_err').textContent = r.error; return; }
+  session = {role:'admin', companyCode, adminKey};
+  company = r.company;
+  document.getElementById('a_companyLabel').textContent = company.companyName;
+  show('adminConsole');
+  renderSites(); renderEmployees();
+}
+function showAdminTab(name){
+  ['sites','employees','report'].forEach(t=>{
+    document.getElementById('adminTab_'+t).classList.toggle('hidden', t!==name);
+  });
+  document.querySelectorAll('#adminConsole .tabbar .tab').forEach(el=>el.classList.remove('active'));
+  event.target.classList.add('active');
+  if(name==='report') loadReport('daily');
+}
+function renderSites(){
+  const el = document.getElementById('sitesList');
+  el.innerHTML = '';
+  company.sites.forEach((s,i)=>{
+    const div = document.createElement('div');
+    div.style.cssText = 'border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:14px;margin-bottom:10px;';
+    div.innerHTML = `
+      <label>Site Name</label><input value="${s.name}" onchange="company.sites[${i}].name=this.value">
+      <label>Latitude</label><input class="mono" value="${s.lat??''}" onchange="company.sites[${i}].lat=parseFloat(this.value)">
+      <label>Longitude</label><input class="mono" value="${s.lng??''}" onchange="company.sites[${i}].lng=parseFloat(this.value)">
+      <label>Radius (meters)</label><input class="mono" type="number" value="${s.radius}" onchange="company.sites[${i}].radius=parseFloat(this.value)">
+      <button class="btn btn-ghost" style="margin-top:10px;" onclick="useMyLocation(${i})">📍 Use my current location</button>
+    `;
+    el.appendChild(div);
+  });
+}
+function useMyLocation(i){
+  navigator.geolocation.getCurrentPosition(pos=>{
+    company.sites[i].lat = pos.coords.latitude;
+    company.sites[i].lng = pos.coords.longitude;
+    renderSites();
+  }, err=>alert('Could not get location: '+err.message));
+}
+function renderEmployees(){
+  const tbl = document.getElementById('employeesTable');
+  tbl.innerHTML = '<tr><th>Name</th><th>Code</th><th>Site</th><th>Status</th></tr>';
+  company.employees.forEach((e,i)=>{
+    const siteOpts = company.sites.map((s,si)=>`<option value="${si}" ${e.siteIdx===si?'selected':''}>${s.name}</option>`).join('');
+    tbl.innerHTML += `<tr>
+      <td><input value="${e.name}" onchange="company.employees[${i}].name=this.value"></td>
+      <td class="mono">${e.code}</td>
+      <td><select onchange="company.employees[${i}].siteIdx=+this.value">${siteOpts}</select></td>
+      <td>${e.status||'OUT'}</td>
+    </tr>`;
+  });
+}
+function addEmployee(){
+  company.employees.push({name:'', code:genCode('EMP-',6), siteIdx:0, status:'OUT', lastTs:null});
+  renderEmployees();
+}
+async function adminSave(){
+  const r = await callWorker('att-admin-save-company', {companyCode:session.companyCode, adminKey:session.adminKey, sites:company.sites, employees:company.employees});
+  document.getElementById('a_msg').textContent = r.success ? '✓ Saved' : (r.error||'Error');
+}
+async function loadReport(range){
+  document.querySelectorAll('#adminTab_report .tabbar .tab').forEach(el=>el.classList.remove('active'));
+  if(event) event.target.classList.add('active');
+  const r = await callWorker('att-admin-get-report', {companyCode:session.companyCode, adminKey:session.adminKey, range});
+  const tbl = document.getElementById('reportTable');
+  if(r.error){ tbl.innerHTML = '<tr><td>'+r.error+'</td></tr>'; return; }
+  tbl.innerHTML = '<tr><th>Employee</th><th>Status</th><th>Hours (' + range + ')</th></tr>';
+  Object.values(r.report).forEach(row=>{
+    tbl.innerHTML += `<tr><td>${row.name||'(unnamed)'}</td><td>${row.status||'OUT'}</td><td>${row.hours.toFixed(1)}</td></tr>`;
+  });
+}
+
+/* ══════════════ EMPLOYEE ══════════════ */
+async function employeeLogin(){
+  const companyCode = document.getElementById('e_company').value.trim();
+  const code = document.getElementById('e_code').value.trim();
+  const r = await callWorker('att-employee-get-history', {companyCode, code});
+  if(r.error){ document.getElementById('e_err').textContent = r.error; return; }
+  session = {role:'employee', companyCode, code, site:r.site, status:r.employee.status||'OUT'};
+  document.getElementById('e_name').textContent = r.employee.name;
+  updateStatusBadge();
+  show('employeeConsole');
+  startGeoWatch();
+  loadEmployeeHistory('daily');
+  flushOfflineQueue();
+}
+function updateStatusBadge(){
+  const el = document.getElementById('e_statusBadge');
+  el.textContent = session.status;
+  el.className = 'status-badge ' + (session.status==='IN' ? 'status-in' : 'status-out');
+}
+function startGeoWatch(){
+  if(!navigator.geolocation){ document.getElementById('e_zoneBanner').textContent = 'Location not supported on this device.'; return; }
+  watchId = navigator.geolocation.watchPosition(pos=>{
+    const {latitude, longitude} = pos.coords;
+    const site = session.site;
+    if(site.lat == null || site.lng == null){
+      document.getElementById('e_zoneBanner').textContent = 'Admin has not set this site\\'s location yet.';
+      return;
+    }
+    const dist = haversineMeters(latitude, longitude, site.lat, site.lng);
+    currentlyInZone = dist <= site.radius;
+    session.lastLat = latitude; session.lastLng = longitude;
+
+    const banner = document.getElementById('e_zoneBanner');
+    const btn = document.getElementById('e_actionBtn');
+    if(currentlyInZone && session.status !== 'IN'){
+      banner.className = 'zone-banner zone-in'; banner.textContent = `✅ You're in the zone (${Math.round(dist)}m from center)`;
+      btn.classList.remove('hidden'); btn.textContent = '🔒 Confirm with fingerprint — Clock IN'; btn.dataset.type='IN';
+    } else if(!currentlyInZone && session.status === 'IN'){
+      banner.className = 'zone-banner zone-out'; banner.textContent = `You've left the zone (${Math.round(dist)}m away)`;
+      btn.classList.remove('hidden'); btn.textContent = '🔒 Confirm with fingerprint — Clock OUT'; btn.dataset.type='OUT';
+    } else {
+      banner.className = 'zone-banner ' + (currentlyInZone?'zone-in':'zone-out');
+      banner.textContent = currentlyInZone ? `✅ In zone — already clocked IN` : `Outside zone (${Math.round(dist)}m away)`;
+      btn.classList.add('hidden');
+    }
+  }, err=>{
+    document.getElementById('e_zoneBanner').textContent = 'Location error: '+err.message;
+  }, {enableHighAccuracy:true, maximumAge:10000, timeout:15000});
+}
+
+function b64urlToBuf(b64url){
+  const pad = '='.repeat((4 - b64url.length % 4) % 4);
+  const b64 = (b64url + pad).replace(/-/g,'+').replace(/_/g,'/');
+  const raw = atob(b64);
+  const buf = new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++) buf[i] = raw.charCodeAt(i);
+  return buf;
+}
+async function verifyBiometric(){
+  if(!window.PublicKeyCredential){ return true; } // device doesn't support it — allow through
+  const storedCredId = localStorage.getItem('inrange_cred_'+session.code);
+  try{
+    if(!storedCredId){
+      const cred = await navigator.credentials.create({publicKey:{
+        challenge: crypto.getRandomValues(new Uint8Array(32)),
+        rp:{name:'InRange Attendance'},
+        user:{id: new TextEncoder().encode(session.code), name:session.code, displayName:session.code},
+        pubKeyCredParams:[{type:'public-key', alg:-7}],
+        authenticatorSelection:{authenticatorAttachment:'platform', userVerification:'required'},
+        timeout:60000
+      }});
+      localStorage.setItem('inrange_cred_'+session.code, cred.id);
+      return true;
+    } else {
+      await navigator.credentials.get({publicKey:{
+        challenge: crypto.getRandomValues(new Uint8Array(32)),
+        allowCredentials:[{id:b64urlToBuf(storedCredId), type:'public-key'}],
+        userVerification:'required', timeout:60000
+      }});
+      return true;
+    }
+  }catch(e){ return false; }
+}
+
+async function employeeConfirmAction(){
+  const btn = document.getElementById('e_actionBtn');
+  const type = btn.dataset.type;
+  const ok = await verifyBiometric();
+  if(!ok){ document.getElementById('e_msg').textContent = 'Fingerprint/Face check failed or was cancelled.'; return; }
+
+  const event = {companyCode:session.companyCode, code:session.code, type, ts:Date.now(), lat:session.lastLat, lng:session.lastLng};
+  const r = await callWorker('att-employee-checkin', event);
+  if(r.offline || r.error === 'offline'){
+    queueOffline(event);
+    document.getElementById('e_offlineNote').classList.remove('hidden');
+  } else if(r.success){
+    session.status = type;
+    updateStatusBadge();
+    document.getElementById('e_msg').textContent = `✓ Clocked ${type} at ${new Date().toLocaleTimeString()}`;
+    btn.classList.add('hidden');
+    loadEmployeeHistory('daily');
+  } else {
+    document.getElementById('e_msg').textContent = r.error || 'Error saving';
+  }
+}
+function queueOffline(event){
+  const q = JSON.parse(localStorage.getItem('inrange_pending')||'[]');
+  q.push(event);
+  localStorage.setItem('inrange_pending', JSON.stringify(q));
+}
+async function flushOfflineQueue(){
+  const q = JSON.parse(localStorage.getItem('inrange_pending')||'[]');
+  if(!q.length) return;
+  const remaining = [];
+  for(const event of q){
+    const r = await callWorker('att-employee-checkin', event);
+    if(!r.success) remaining.push(event);
+  }
+  localStorage.setItem('inrange_pending', JSON.stringify(remaining));
+  if(remaining.length === 0) document.getElementById('e_offlineNote').classList.add('hidden');
+}
+window.addEventListener('online', flushOfflineQueue);
+
+async function loadEmployeeHistory(range){
+  document.querySelectorAll('#employeeConsole .tabbar .tab').forEach(el=>el.classList.remove('active'));
+  if(event) event.target.classList.add('active');
+  const r = await callWorker('att-employee-get-history', {companyCode:session.companyCode, code:session.code});
+  const tbl = document.getElementById('e_historyTable');
+  if(r.error){ tbl.innerHTML = ''; return; }
+  const now = Date.now();
+  const windowMs = {daily:24*3600*1000, weekly:7*24*3600*1000, monthly:30*24*3600*1000}[range];
+  const filtered = r.logs.filter(l => now - l.ts <= windowMs);
+  tbl.innerHTML = '<tr><th>Type</th><th>Date &amp; Time</th></tr>';
+  filtered.forEach(l=>{
+    tbl.innerHTML += `<tr><td>${l.type}</td><td>${new Date(l.ts).toLocaleString()}</td></tr>`;
+  });
+}
+</script>
+</body>
+</html>
