@@ -290,7 +290,7 @@ function startGeoWatch(){
     const {latitude, longitude} = pos.coords;
     const site = session.site;
     if(site.lat == null || site.lng == null){
-      document.getElementById('e_zoneBanner').textContent = 'Admin has not set this site\\'s location yet.';
+      document.getElementById('e_zoneBanner').textContent = "Admin has not set this site's location yet.";
       return;
     }
     const dist = haversineMeters(latitude, longitude, site.lat, site.lng);
